@@ -220,9 +220,15 @@ def test_employee_can_add_message(api, base_url, employee):
     )
 
     assert response.status_code == 200
+
+    details = api.get(
+        f"{base_url}/api/tickets/{ticket['id']}",
+        headers=employee["headers"],
+    )
+    assert details.status_code == 200
     assert any(
         item["content"] == "Дополнительная информация"
-        for item in response.json()["messages"]
+        for item in details.json()["messages"]
     )
 
 
