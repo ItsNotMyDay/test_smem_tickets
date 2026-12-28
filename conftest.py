@@ -113,3 +113,8 @@ def category(api, employee):
     categories = response.json()
     assert categories
     return categories[0]
+
+
+@pytest.fixture(scope="session")
+def base_url():
+    return BASE_URL
