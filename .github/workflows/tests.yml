@@ -1,0 +1,66 @@
+name: API tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Получить репозиторий с тестами
+        uses: actions/checkout@v4
+
+      - name: Получить приложение
+        uses: actions/checkout@v4
+        with:
+          repository: ItsNotMyDay/smem-tickets
+          path: smem-tickets
+
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установить зависимости
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r smem-tickets/backend/requirements.txt
+          pip install -r requirements.txt
+
+      - name: Запустить API
+        run: |
+          cd smem-tickets/backend
+          mkdir -p "$RUNNER_TEMP/smem-uploads"
+
+          env \
+            DATABASE_URL="sqlite:///$PWD/ci.db" \
+            JWT_SECRET="ci-only-secret-key-12345678901234567890" \
+            ADMIN_EMAIL="qa-admin@local.test" \
+            ADMIN_PASSWORD="InternAdmin123!" \
+            UPLOAD_DIR="$RUNNER_TEMP/smem-uploads" \
+            SEED_DEMO_USERS="false" \
+            LLM_BASE_URL="" \
+            LLM_MODEL="" \
+            nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+            > "$RUNNER_TEMP/smem-api.log" 2>&1 &
+
+          for i in {1..30}; do
+            if curl --fail http://127.0.0.1:8000/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat "$RUNNER_TEMP/smem-api.log"
+          exit 1
+
+      - name: Запустить тесты
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          ADMIN_EMAIL: qa-admin@local.test
+          ADMIN_PASSWORD: InternAdmin123!
+        run: python -m pytest
