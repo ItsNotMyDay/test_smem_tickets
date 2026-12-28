@@ -1,6 +1,6 @@
 # Тесты SMEM Tickets
 
-Автоматизированные API-тесты проекта [smem-tickets](https://github.com/ItsNotMyDay/smem-tickets).
+Автоматизированные API-тесты проекта [smem-tickets](https://github.com/ItsNotMyDay/smem-tickets). Набор включает 28 тестовых случаев.
 
 ## Покрытие
 
