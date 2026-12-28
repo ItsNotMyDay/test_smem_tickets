@@ -202,6 +202,15 @@ def test_ticket_lifecycle_and_notifications(
     assert mark_read.status_code == 200
     assert mark_read.json()["ok"] is True
 
+    updated_notifications = api.get(
+        f"{base_url}/api/notifications",
+        headers=employee["headers"],
+    )
+    assert any(
+        item["id"] == notification_id and item["is_read"]
+        for item in updated_notifications.json()
+    )
+
     message = api.post(
         f"{ticket_url}/messages",
         headers=employee["headers"],
