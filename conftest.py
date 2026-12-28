@@ -49,6 +49,8 @@ def admin_headers(api):
 
 @pytest.fixture(scope="session")
 def create_user(api, admin_headers):
+    created_user_ids = []
+
     def _create(role):
         email = f"qa-{role}-{uuid.uuid4().hex[:8]}@test.local"
         password = "InternTest123!"
@@ -75,15 +77,25 @@ def create_user(api, admin_headers):
         assert login_response.status_code == 200, login_response.text
 
         token = login_response.json()["access_token"]
+        user_id = response.json()["id"]
+        created_user_ids.append(user_id)
 
         return {
-            "id": response.json()["id"],
+            "id": user_id,
             "email": email,
             "password": password,
             "headers": {"Authorization": f"Bearer {token}"},
         }
 
-    return _create
+    yield _create
+
+    for user_id in created_user_ids:
+        api.patch(
+            f"{BASE_URL}/api/admin/users/{user_id}",
+            headers=admin_headers,
+            json={"is_active": False},
+            timeout=REQUEST_TIMEOUT,
+        )
 
 
 @pytest.fixture(scope="session")
